@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { dedupeKey, describeOrigin, hostLength, isOpenable, matchableUrl, toUrl, withoutQuery } from '../src/lib/url.js';
+import { dedupeKey, describeOrigin, findOpenTab, hostLength, isOpenable, matchableUrl, toUrl, withoutQuery } from '../src/lib/url.js';
 
 test('toUrl keeps explicit URLs', () => {
   assert.equal(toUrl('https://example.com/a?b=1'), 'https://example.com/a?b=1');
@@ -41,6 +41,31 @@ test('dedupeKey ignores www and a trailing slash but keeps query and hash', () =
   assert.notEqual(dedupeKey('https://example.com/a?x=1'), dedupeKey('https://example.com/a?x=2'));
   assert.notEqual(dedupeKey('https://example.com/#/a'), dedupeKey('https://example.com/#/b'));
   assert.notEqual(dedupeKey('http://example.com/'), dedupeKey('https://example.com/'));
+});
+
+test('findOpenTab finds a tab on the same page, as dedupeKey judges it', () => {
+  const tabs = [
+    { id: 1, url: 'https://www.example.com/a/' },
+    { id: 2, url: '', pendingUrl: 'https://example.com/loading' },
+  ];
+  assert.equal(findOpenTab('https://example.com/a', tabs)?.id, 1);
+  assert.equal(findOpenTab('https://example.com/loading', tabs)?.id, 2);
+  assert.equal(findOpenTab('https://example.com/a?x=1', tabs), null);
+  assert.equal(findOpenTab('https://example.com/a#top', tabs), null);
+  assert.equal(findOpenTab('http://example.com/a', tabs), null);
+  assert.equal(findOpenTab('', tabs), null);
+  assert.equal(findOpenTab('https://example.com/a', []), null);
+});
+
+test('findOpenTab prefers the current tab, then the one used last', () => {
+  const tabs = [
+    { id: 1, url: 'https://example.com/', lastAccessed: 300 },
+    { id: 2, url: 'https://example.com/', lastAccessed: 100 },
+    { id: 3, url: 'https://example.com/', lastAccessed: 200 },
+  ];
+  assert.equal(findOpenTab('https://example.com/', tabs)?.id, 1);
+  assert.equal(findOpenTab('https://example.com/', tabs, 2)?.id, 2);
+  assert.equal(findOpenTab('https://example.com/', tabs, 99)?.id, 1);
 });
 
 test('withoutQuery cuts the query and keeps the fragment', () => {

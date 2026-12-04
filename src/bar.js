@@ -10,7 +10,7 @@ import { footerHints } from './lib/hints.js';
 import { isFresh, makeCache } from './lib/index-cache.js';
 import { DEFAULTS, opensInCurrentTab } from './lib/preferences.js';
 import { buildArchiveIndex, buildIndex, defaultResults, search } from './lib/rank.js';
-import { dedupeKey, describeOrigin, hostLength, toUrl } from './lib/url.js';
+import { dedupeKey, describeOrigin, findOpenTab, hostLength, toUrl } from './lib/url.js';
 import { loadPreferences } from './preferences.js';
 
 const RESULT_LIMIT = 50;
@@ -42,6 +42,8 @@ const PROMPT_ICON = { all: 'shell', command: 'command', archive: 'archive' };
 /** Keys drawn as icons, so they look the same whatever symbols the system font has. */
 const KEY_ICON = { '↵': 'k-return', '⇧': 'k-shift', '⌃': 'k-ctrl', '⌥': 'k-opt', '⌫': 'k-delete' };
 const SVG_NS = 'http://www.w3.org/2000/svg';
+/** Rows that open a page, as opposed to going to a tab, restoring one or running something. */
+const OPENS_PAGE = new Set(['bookmark', 'history', 'archived']);
 
 const state = {
   /** @type {chrome.tabs.Tab | null} */
@@ -194,8 +196,16 @@ function update({ keepSelection = false } = {}) {
     const results = search(query, state.items, { limit: RESULT_LIMIT });
     const commandOnly = trimmed.startsWith('>');
     const url = commandOnly ? null : toUrl(trimmed);
+    const tab = url ? openTabItem(url) : null;
     const topIsSamePage = url && results[0]?.item.url && dedupeKey(results[0].item.url) === dedupeKey(url);
-    if (url && !topIsSamePage) rows.push({ kind: 'url', url });
+    if (tab) {
+      // The typed page is open already: its tab goes first instead of a row that would open it again.
+      // A URL typed with its scheme matches no tab by text, so the tab may not be among the results.
+      const at = results.findIndex((r) => r.item === tab);
+      rows.push({ kind: 'item', ...(at === -1 ? { item: tab, titlePositions: [], urlPositions: [] } : results.splice(at, 1)[0]) });
+    } else if (url && !topIsSamePage) {
+      rows.push({ kind: 'url', url });
+    }
     for (const r of results) rows.push({ kind: 'item', ...r });
     if (!commandOnly) rows.push({ kind: 'search', text: trimmed });
   }
@@ -204,6 +214,18 @@ function update({ keepSelection = false } = {}) {
   state.selected = keepSelection ? Math.min(state.selected, Math.max(0, rows.length - 1)) : 0;
   renderScope(state.view === 'archive' ? 'archive' : trimmed.startsWith('>') ? 'command' : 'all', Boolean(trimmed));
   render();
+}
+
+/** The open tab showing the page at `url`, as its row in the index. */
+function openTabItem(url) {
+  const tab = findOpenTab(url, state.sources.tabs, state.contextTab?.id);
+  return tab ? (state.items.find((i) => i.type === 'tab' && i.tabId === tab.id) ?? null) : null;
+}
+
+/** For a row that opens a page, the tab already showing that page. */
+function openTabFor(row) {
+  const url = row?.kind === 'url' ? row.url : row?.kind === 'item' && OPENS_PAGE.has(row.item.type) ? row.item.url : null;
+  return url ? findOpenTab(url, state.sources.tabs, state.contextTab?.id) : null;
 }
 
 /** The icon at the start of the input, and the label beside it, say what is being searched. */
@@ -413,8 +435,15 @@ function renderOrigin() {
 /** The footer says what the keys do to the row that is selected right now. */
 function renderHints() {
   const row = state.rows[state.selected];
+  const open = openTabFor(row);
   const hints = footerHints({
-    row: row ? { type: row.kind === 'item' ? row.item.type : row.kind, isContext: Boolean(row.item?.isContext) } : null,
+    row: row
+      ? {
+          type: row.kind === 'item' ? row.item.type : row.kind,
+          isContext: open ? open.id === state.contextTab?.id : Boolean(row.item?.isContext),
+          open: Boolean(open),
+        }
+      : null,
     scope: state.scope ?? 'all',
     typed: Boolean(input.value.trim()),
     openIn: state.prefs.openIn,
@@ -557,8 +586,7 @@ async function activate({ inCurrentTab = false } = {}) {
 
     const item = row.item;
     if (item.type === 'tab') {
-      await chrome.tabs.update(item.tabId, { active: true });
-      await chrome.windows.update(item.windowId, { focused: true });
+      await switchToTab(item);
       return close();
     }
     if (item.type === 'closed') {
@@ -593,7 +621,14 @@ async function showArchive() {
   input.focus();
 }
 
+/**
+ * Opens a page, or switches to the tab that already shows it. That holds
+ * whichever place the setting or the modifier key picked: either would leave
+ * the same page open twice.
+ */
 async function openUrl(url, inCurrentTab) {
+  const open = findOpenTab(url, state.sources.tabs, state.contextTab?.id);
+  if (open && (await switchToTab({ tabId: open.id, windowId: open.windowId }))) return close();
   const ctx = state.contextTab;
   if (ctx && inCurrentTab) {
     await chrome.tabs.update(ctx.id, { url });
@@ -603,6 +638,17 @@ async function openUrl(url, inCurrentTab) {
     ctx ? { url, windowId: ctx.windowId, index: ctx.index + 1, openerTabId: ctx.id } : { url },
   );
   return close();
+}
+
+/** @returns {Promise<boolean>} false when the tab has been closed since the bar listed it */
+async function switchToTab({ tabId, windowId }) {
+  try {
+    await chrome.tabs.update(tabId, { active: true });
+  } catch {
+    return false;
+  }
+  await chrome.windows.update(windowId, { focused: true });
+  return true;
 }
 
 async function webSearch(text) {
