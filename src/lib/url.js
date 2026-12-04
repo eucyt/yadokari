@@ -68,6 +68,29 @@ export function dedupeKey(url) {
 }
 
 /**
+ * The open tab already showing the page at `url`, judged as dedupeKey() does,
+ * so that going there can switch to it rather than open the page twice.
+ * The tab the bar was opened on wins, as nothing has to move; then the one used last.
+ * @template {{id?: number, url?: string, pendingUrl?: string, lastAccessed?: number}} T
+ * @param {string} url
+ * @param {T[]} tabs
+ * @param {number} [contextTabId]
+ * @returns {T | null}
+ */
+export function findOpenTab(url, tabs, contextTabId) {
+  if (!url) return null;
+  const key = dedupeKey(url);
+  let best = null;
+  for (const tab of tabs) {
+    const tabUrl = tab.url || tab.pendingUrl;
+    if (!tabUrl || dedupeKey(tabUrl) !== key) continue;
+    if (tab.id === contextTabId) return tab;
+    if (!best || (tab.lastAccessed ?? 0) > (best.lastAccessed ?? 0)) best = tab;
+  }
+  return best;
+}
+
+/**
  * The URL with its query string left off, keeping any fragment. Only http(s):
  * other schemes do not split the query out the same way. Cut as text rather
  * than through URL, so a URL without a query comes back exactly as given.

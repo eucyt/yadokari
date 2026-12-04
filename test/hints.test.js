@@ -24,6 +24,15 @@ test('pages offer the other place to open them, following the setting', () => {
   assert.deepEqual(labels({ row: { type: 'tab' } }), ['タブに切り替え', 'タブを閉じる', '閉じる']);
 });
 
+test('a page that is open already is switched to, wherever pages open', () => {
+  for (const openIn of ['newTab', 'currentTab']) {
+    assert.deepEqual(labels({ row: { type: 'archived', open: true }, scope: 'archive', openIn }), ['タブに切り替え', '閉じる'], openIn);
+  }
+  assert.equal(primary({ row: { type: 'url', open: true, isContext: true }, typed: true }), 'このタブに戻る');
+  // The close-tab chord acts on tab rows only, not on the tab such a row would go to.
+  assert.ok(!labels({ row: { type: 'bookmark', open: true } }).includes('タブを閉じる'));
+});
+
 test('the close-tab chord is offered for other tabs only', () => {
   assert.ok(labels({ row: { type: 'tab' } }).includes('タブを閉じる'));
   assert.ok(!labels({ row: { type: 'tab', isContext: true } }).includes('タブを閉じる'));

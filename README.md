@@ -64,7 +64,8 @@ With an empty input the bar lists your other tabs, most recent first, so ⌃T th
 <summary>More about search</summary>
 
 - Words separated by spaces must all match.
-- Input that looks like a URL (`github.com`, `localhost:3000`) gets an "open this URL" row at the top.
+- Input that looks like a URL (`github.com`, `localhost:3000`) gets an "open this URL" row at the top, or the tab already showing that page.
+- A page that is open in a tab is not opened a second time: Enter switches to that tab, and so do ⌥Enter and the archive. Only `www.` and a trailing `/` may differ; the query and `#` part must match.
 - When nothing matches, the bar retries allowing one typo: a dropped letter or two swapped neighbours.
 - History is listed without query strings. Visits to `example.com/a?ref=x` and `example.com/a?page=2` show as one `example.com/a` row, which opens without a query. Tabs, bookmarks and recently closed tabs keep theirs.
 - The footer shows the host of the page under the bar, in a warning colour when the page is not HTTPS.

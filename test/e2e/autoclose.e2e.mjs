@@ -10,7 +10,7 @@ const site = await serve({ ...PAGES, '/gamma-pinned': { title: 'Gamma pinned', b
 const origin = site.origin;
 const chrome = await launch();
 const { browser, inWorker, activeTab, allTabs } = chrome;
-const { waitClosed, openBar, rows, type, key } = barDriver(chrome);
+const { waitClosed, openBar, rows, hints, type, key } = barDriver(chrome);
 
 const alpha = (await browser.pages())[0];
 await alpha.goto(`${origin}/alpha`);
@@ -130,6 +130,23 @@ await step('switched back on, tabs get a full period before they are closed', as
   await sleep(TTL + 500);
   await nudge();
   await waitFor(async () => !(await openPaths()).includes('/beta-github'), 'the idle tab to close');
+});
+
+await step('an archived page that is open again is switched to, even with "open in this tab"', async () => {
+  await setSettings({ ttl: 60 * 60 * 1000 });
+  expect((await archive()).some((e) => e.url === `${origin}/beta-github`), `archive: ${JSON.stringify(await archive())}`);
+  const reopened = await browser.newPage();
+  await reopened.goto(`${origin}/beta-github`);
+  frame = await runCommand('> アーカイブ', 'アーカイブしたタブを表示');
+  await waitFor(async () => (await rows(frame))[0]?.type === 'archived', 'the archive rows');
+  const labels = await hints(frame);
+  expect(labels[0] === 'タブに切り替え' && !labels.includes('このタブで開く'), `hints: ${labels}`);
+  const before = (await allTabs()).length;
+  await key(frame, 'Enter', { altKey: true });
+  await waitFor(async () => (await activeTab()).url.endsWith('/beta-github'), 'the open tab to become active');
+  expect((await allTabs()).length === before, 'a new tab was opened');
+  expect(alpha.url().endsWith('/alpha'), `the current tab went to ${alpha.url()}`);
+  expect((await archive()).length === 0, `archive: ${JSON.stringify(await archive())}`);
 });
 
 await finish(chrome, site);

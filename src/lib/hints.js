@@ -12,7 +12,8 @@ const OPENS_PAGE = new Set(['bookmark', 'history', 'archived', 'url']);
 /**
  * The keys that do something to the selected row, Enter first.
  * @param {object} options
- * @param {{type: string, isContext?: boolean} | null} options.row the selected row; type is an item type, 'url', 'search' or 'empty'
+ * @param {{type: string, isContext?: boolean, open?: boolean} | null} options.row the selected row; type is an item type, 'url', 'search' or 'empty'.
+ *   `open`: the page it would open is in a tab already, which Enter switches to; `isContext` then says whether that is the current tab
  * @param {'all' | 'command' | 'archive'} options.scope what the bar is listing
  * @param {boolean} options.typed whether anything is in the input
  * @param {'newTab' | 'currentTab'} options.openIn where Enter opens a page
@@ -24,13 +25,13 @@ export function footerHints({ row, scope, typed, openIn, mac }) {
   const inCurrent = openIn === 'currentTab';
   const hints = [];
 
-  if (type === 'tab') hints.push({ keys: ['↵'], label: row.isContext ? 'このタブに戻る' : 'タブに切り替え', primary: true });
+  if (type === 'tab' || row?.open) hints.push({ keys: ['↵'], label: row.isContext ? 'このタブに戻る' : 'タブに切り替え', primary: true });
   else if (type === 'closed') hints.push({ keys: ['↵'], label: '閉じたタブを復元', primary: true });
   else if (type === 'command') hints.push({ keys: ['↵'], label: '実行', primary: true });
   else if (type === 'search') hints.push({ keys: ['↵'], label: 'Web検索', primary: true });
   else if (OPENS_PAGE.has(type)) hints.push({ keys: ['↵'], label: inCurrent ? 'このタブで開く' : '新しいタブで開く', primary: true });
 
-  if (OPENS_PAGE.has(type)) hints.push({ keys: [mac ? '⌥' : 'Alt', '↵'], label: inCurrent ? '新しいタブで開く' : 'このタブで開く' });
+  if (OPENS_PAGE.has(type) && !row.open) hints.push({ keys: [mac ? '⌥' : 'Alt', '↵'], label: inCurrent ? '新しいタブで開く' : 'このタブで開く' });
   if (type === 'tab' && !row.isContext) hints.push({ keys: [mac ? '⌃' : 'Alt', '⌫'], label: 'タブを閉じる' });
   if (scope === 'all' && typed && type !== 'search') hints.push({ keys: ['⇧', '↵'], label: 'Web検索' });
   hints.push({ keys: ['esc'], label: '閉じる' });

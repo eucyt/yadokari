@@ -199,6 +199,22 @@ await step('a typed URL is offered first; Alt+Enter opens it in the current tab'
   await alpha.goto(`${origin}/alpha`);
 });
 
+await step('a typed URL that is open in a tab offers that tab, and Enter switches to it', async () => {
+  frame = await openBar(alpha);
+  // Typed with its scheme, as a pasted URL is, it matches no tab by text.
+  await type(frame, `${origin}/beta-github`);
+  const list = await rows(frame);
+  expect(list[0].type === 'tab' && list[0].title === 'Beta GitHub リポジトリ' && list[0].selected, `top row: ${JSON.stringify(list[0])}`);
+  expect(!list.some((r) => r.type === 'url'), `rows: ${JSON.stringify(list)}`);
+  expect((await hints(frame))[0] === 'タブに切り替え', `hints: ${await hints(frame)}`);
+  screenshot('bar-open-url');
+  const before = (await allTabs()).length;
+  await key(frame, 'Enter');
+  await waitFor(async () => (await activeTab()).url.endsWith('/beta-github'), 'the beta tab to become active');
+  expect((await allTabs()).length === before, 'a new tab was opened');
+  await waitClosed(alpha);
+});
+
 await step('a query with no match offers only the web search', async () => {
   frame = await openBar(alpha);
   await type(frame, 'qqqq wwww zzzz');
