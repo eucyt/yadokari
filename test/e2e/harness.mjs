@@ -72,8 +72,8 @@ export async function pixelAt(page, x, y) {
 }
 
 /**
- * Serves throwaway pages on localhost.
- * @param {Record<string, {title: string, body?: string, head?: string}>} pages keyed by path
+ * Serves throwaway pages on localhost. A page given as `{redirect: '/other'}` answers with a 302 there.
+ * @param {Record<string, {title: string, body?: string, head?: string} | {redirect: string}>} pages keyed by path
  * @returns {Promise<{origin: string, close: () => void}>}
  */
 export async function serve(pages) {
@@ -84,6 +84,11 @@ export async function serve(pages) {
     if (!page) {
       res.statusCode = 404;
       res.end('<!doctype html><title>404</title>');
+      return;
+    }
+    if (page.redirect) {
+      res.writeHead(302, { location: page.redirect });
+      res.end();
       return;
     }
     res.end(

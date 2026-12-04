@@ -6,6 +6,7 @@
  * @property {number} historyMax how many history entries are read at most
  * @property {number} closedCount recently closed tabs listed before anything is typed
  * @property {'newTab' | 'currentTab'} openIn where Enter opens a page; the modifier key gives the other one
+ * @property {boolean} switchToOpenTab a link opening a page that is open already goes to that tab instead
  */
 
 /** @type {Readonly<Preferences>} */
@@ -14,6 +15,7 @@ export const DEFAULTS = Object.freeze({
   historyMax: 4000,
   closedCount: 5,
   openIn: 'newTab',
+  switchToOpenTab: true,
 });
 
 /** Chrome keeps at most 25 closed sessions, so asking for more would promise rows that never come. */
@@ -40,6 +42,7 @@ export function normalizePreferences(stored) {
     historyMax: clampInt(stored?.historyMax, DEFAULTS.historyMax, LIMITS.historyMax),
     closedCount: clampInt(stored?.closedCount, DEFAULTS.closedCount, LIMITS.closedCount),
     openIn: stored?.openIn === 'currentTab' ? 'currentTab' : DEFAULTS.openIn,
+    switchToOpenTab: typeof stored?.switchToOpenTab === 'boolean' ? stored.switchToOpenTab : DEFAULTS.switchToOpenTab,
   };
 }
 
