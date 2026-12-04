@@ -33,6 +33,7 @@ const shown = () =>
       historyMax: form.elements.historyMax.value,
       closedCount: form.elements.closedCount.value,
       openIn: form.elements.openIn.value,
+      switchToOpenTab: form.elements.switchToOpenTab.checked,
     };
   });
 /** Replaces a number field's content the way a person would: select all, type, leave the field. */
@@ -48,7 +49,7 @@ let frame;
 await step('the page shows the defaults and the current shortcut', async () => {
   await waitFor(async () => (await shown()).historyDays === '90', 'the stored values to be shown');
   const values = await shown();
-  expect(JSON.stringify(values) === JSON.stringify({ historyDays: '90', historyMax: '4000', closedCount: '5', openIn: 'newTab' }), `shown: ${JSON.stringify(values)}`);
+  expect(JSON.stringify(values) === JSON.stringify({ historyDays: '90', historyMax: '4000', closedCount: '5', openIn: 'newTab', switchToOpenTab: true }), `shown: ${JSON.stringify(values)}`);
   const shortcut = await waitFor(() => options.$eval('#shortcut', (el) => el.textContent), 'the shortcut');
   expect(shortcut === 'Ctrl+Shift+K', `shortcut shown as "${shortcut}"`);
   await sleep(300);
@@ -111,11 +112,17 @@ await step('set to "現在のタブ", Enter reuses the tab and the modifier open
   expect(alpha.url().endsWith('/gamma'), `the current tab moved to ${alpha.url()}`);
 });
 
+await step('unticking the switch to an open tab is stored', async () => {
+  await options.bringToFront();
+  await options.click('[name=switchToOpenTab]');
+  await waitFor(async () => (await stored())?.switchToOpenTab === false, 'switchToOpenTab to be stored');
+});
+
 await step('the settings survive a reload of the page', async () => {
   await options.reload();
   await waitFor(async () => (await shown()).openIn === 'currentTab', 'the stored values to be shown');
   const values = await shown();
-  expect(JSON.stringify(values) === JSON.stringify({ historyDays: '365', historyMax: '4000', closedCount: '0', openIn: 'currentTab' }), `shown: ${JSON.stringify(values)}`);
+  expect(JSON.stringify(values) === JSON.stringify({ historyDays: '365', historyMax: '4000', closedCount: '0', openIn: 'currentTab', switchToOpenTab: false }), `shown: ${JSON.stringify(values)}`);
 });
 
 await step('the button opens Chrome\'s shortcut settings', async () => {

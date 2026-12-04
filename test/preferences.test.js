@@ -9,12 +9,12 @@ test('nothing stored gives the defaults', () => {
 });
 
 test('the defaults are the values that used to be constants', () => {
-  assert.deepEqual(DEFAULTS, { historyDays: 90, historyMax: 4000, closedCount: 5, openIn: 'newTab' });
+  assert.deepEqual(DEFAULTS, { historyDays: 90, historyMax: 4000, closedCount: 5, openIn: 'newTab', switchToOpenTab: true });
 });
 
 test('stored values are kept, numbers typed as text included', () => {
-  const prefs = normalizePreferences({ historyDays: '30', historyMax: 1000, closedCount: 0, openIn: 'currentTab' });
-  assert.deepEqual(prefs, { historyDays: 30, historyMax: 1000, closedCount: 0, openIn: 'currentTab' });
+  const prefs = normalizePreferences({ historyDays: '30', historyMax: 1000, closedCount: 0, openIn: 'currentTab', switchToOpenTab: false });
+  assert.deepEqual(prefs, { historyDays: 30, historyMax: 1000, closedCount: 0, openIn: 'currentTab', switchToOpenTab: false });
 });
 
 test('numbers outside the limits are pulled back in and fractions rounded', () => {
@@ -31,6 +31,7 @@ test('an emptied or meaningless field falls back to its default', () => {
     assert.equal(prefs.historyDays, DEFAULTS.historyDays, `historyDays for ${junk}`);
     assert.equal(prefs.closedCount, DEFAULTS.closedCount, `closedCount for ${junk}`);
     assert.equal(prefs.openIn, 'newTab');
+    assert.equal(normalizePreferences({ switchToOpenTab: junk }).switchToOpenTab, true, `switchToOpenTab for ${junk}`);
   }
 });
 

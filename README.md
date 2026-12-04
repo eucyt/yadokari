@@ -29,6 +29,7 @@ English | [日本語](README.ja.md)
 |---|---|
 | Command bar | One input that fuzzy-searches tabs, bookmarks, history and recently closed tabs. Type `>` for commands such as duplicate, pin and copy URL. |
 | Tab auto-close | Tabs unused for 12 hours are closed and kept in a searchable archive for 30 days. Pinned, visible and audible tabs are left alone. |
+| One tab per page | A link that opens a page already open in a tab, from a page or another app, switches to that tab and closes the new one. |
 
 The interface is in Japanese for now.
 
@@ -86,6 +87,17 @@ With an empty input the bar lists your other tabs, most recent first, so ⌃T th
 </details>
 
 <details>
+<summary>More about one tab per page</summary>
+
+- It applies to new tabs from links (middle-click and ⌘/Ctrl-click included), scripts, other apps and extensions. The new tab closes even if it opened in the background, and the tab that had the page comes to the front, with its window.
+- A link that redirects counts by where it lands, as long as the redirect happens while the new tab loads its first page.
+- Pages count as the same as in the bar: only `www.` and a trailing `/` may differ.
+- Duplicated tabs, reopened closed tabs and restored sessions are left alone, as are popup windows such as sign-in windows. Normal and incognito tabs are never matched with each other.
+- Turn it off in the settings.
+
+</details>
+
+<details>
 <summary>Settings</summary>
 
 Open them from the extension's options, or run "Yadokariの設定を開く" from `>`.
@@ -96,6 +108,7 @@ Open them from the extension's options, or run "Yadokariの設定を開く" from
 | History entries | 4,000 | 100 to 20,000 |
 | Recently closed tabs shown before typing | 5 | 0 to 25 |
 | Enter opens in | New tab | New tab or current tab. ⌥Enter does the other. |
+| Switch to the tab a link's page is open in | On | On or off |
 
 </details>
 

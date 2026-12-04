@@ -1,8 +1,10 @@
-// Service worker: opens and closes the bar, closes idle tabs and notes when bookmarks or history change.
+// Service worker: opens and closes the bar, closes idle tabs, sends links to the tab already showing
+// their page, and notes when bookmarks or history change.
 // All searching happens in the bar page itself.
 
 import { watchTabs } from './autoclose.js';
 import { watchSources } from './index-cache.js';
+import { watchLinks } from './link-tabs.js';
 import { fallbackWindowBounds } from './lib/window.js';
 
 const BAR_PAGE = 'src/bar.html';
@@ -11,6 +13,7 @@ const WINDOW_SIZE = { width: 720, height: 480 };
 
 watchTabs();
 watchSources();
+watchLinks();
 
 chrome.commands.onCommand.addListener((command, tab) => {
   if (command === 'toggle-bar') toggleBar(tab);
